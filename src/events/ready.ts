@@ -2,11 +2,14 @@ import { createEvent } from "arcscord";
 import { pingCommand } from "#/commands/ping";
 
 export const readyEvent = createEvent({
-  event: "ready",
+  event: "clientReady",
   run: async(ctx) => {
-    await ctx.client.loadCommands([
+    const [err] = await ctx.client.loadCommands([
       pingCommand,
     ]);
+    if (err !== null) {
+      return ctx.error(err);
+    }
     return ctx.ok(true);
   },
 });
