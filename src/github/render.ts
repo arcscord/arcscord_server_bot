@@ -19,7 +19,7 @@ const ZWSP = "\u200b";
 const plain = (value: string): string => value.replace(/\s+/g, " ").replace(/[\\*_~`|<>[\]()#@]/g, "\\$&").replace(/:\/\//g, `:${ZWSP}//`);
 /** Branches and files can have a backtick in their name. */
 const code = (value: string): string => `\`${value.replace(/`/g, "'").replace(/\s+/g, " ")}\``;
-const link = (label: string, url: string): string => `[${label}](${url.replace(/[()\s]/g, char => `%${char.charCodeAt(0).toString(16)}`)})`;
+export const link = (label: string, url: string): string => `[${label}](${url.replace(/[()\s]/g, char => `%${char.charCodeAt(0).toString(16)}`)})`;
 const time = (iso: string, style = "R"): string => `<t:${Math.floor(Date.parse(iso) / 1000)}:${style}>`;
 const text = (content: string): APITextDisplayComponent => ({ type: 10, content });
 const buttons = (...list: [label: string, url: string][]): APIComponentInContainer => ({
@@ -44,7 +44,7 @@ const HTML_TAGS = new RegExp(`</?(?:${TAGS})(?:\\s[^>]*)?/?>`, "gi");
 
 /** Long enough to fill a message, short enough to keep the regular expressions fast. */
 const MAX_SOURCE = 20_000;
-const TRUSTED_URL = /^https:\/\/(?:[\w-]+\.)*github\.com(?:[/?#]|$)/;
+export const TRUSTED_URL = /^https:\/\/(?:[\w-]+\.)*github\.com(?:[/?#]|$)/;
 
 /** Anyone can write on a public repository: no hidden link destination, mention, emoji, command or timestamp. */
 function sanitize(value: string): string {
@@ -95,6 +95,9 @@ function collapsible(items: Item[], budget: number): APIComponentInContainer {
   };
 }
 
+/** Kept free in long messages for the URLs of the references, added afterwards. */
+const LINKS_ROOM = 400;
+
 function message(accent: number, sender: User, head: string, body: (budget: number) => APIComponentInContainer[], footer: string): V2Message {
   return {
     flags: 1 << 15,
@@ -108,7 +111,7 @@ function message(accent: number, sender: User, head: string, body: (budget: numb
           components: [text(head)],
           accessory: { type: 11, media: { url: sender.avatar_url }, description: sender.login },
         },
-        ...body(LIMITS.text - head.length - footer.length - 4),
+        ...body(LIMITS.text - LINKS_ROOM - head.length - footer.length - 4),
         text(`-# ${footer}`),
       ],
     }],

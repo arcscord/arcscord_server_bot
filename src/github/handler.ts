@@ -1,4 +1,6 @@
 /* eslint-disable camelcase -- GitHub API field names */
+import type { References } from "./references";
+import { findReferences, linkReferences } from "./references";
 import type { V2Message } from "./render";
 import { fork, issue, issueComment, pullRequest, push, release, review, star } from "./render";
 import type { Card, Store } from "./store";
@@ -14,6 +16,8 @@ export type HandlerOptions = {
   /** @returns false if the message no longer exists */
   edit: (messageId: string, message: V2Message) => Promise<boolean>;
   reviewComments: (event: ReviewEvent) => Promise<ReviewComment[]>;
+  /** Empty if GitHub can't be reached: the references are then left as text. */
+  resolveReferences: (repo: string, references: string[]) => Promise<References>;
 };
 type NewCard = Card extends infer T ? T extends Card ? Omit<T, "messageId" | "rendered"> : never : never;
 
@@ -51,10 +55,24 @@ function pickPullRequest({ action, repository, sender, pull_request: pr }: PullR
 }
 
 /** Handles the events accepted by `shouldHandle`, which must be given one at a time. */
-export function createHandler({ store, send, edit, reviewComments }: HandlerOptions): (name: string, payload: unknown) => Promise<void> {
+export function createHandler(
+  { store, send, edit, reviewComments, resolveReferences }: HandlerOptions
+): (name: string, payload: unknown) => Promise<void> {
+  async function withLinks(repo: string, message: V2Message): Promise<V2Message> {
+    const found = findReferences(message);
+    const known = store.references(repo, found);
+    const missing = found.filter(reference => !known.has(reference));
+    if (missing.length) {
+      const resolved = await resolveReferences(repo, missing);
+      store.saveReferences(repo, resolved);
+      resolved.forEach((url, reference) => known.set(reference, url));
+    }
+    return linkReferences(message, known);
+  }
+
   async function publish(card: NewCard, previous?: Card): Promise<void> {
     const ci = store.workflows(card.repo, card.sha);
-    const message = card.kind === "push" ? push(card.event, ci) : pullRequest(card.event, ci);
+    const message = await withLinks(card.repo, card.kind === "push" ? push(card.event, ci) : pullRequest(card.event, ci));
     const rendered = JSON.stringify(message);
     let messageId = previous?.messageId;
     if (!messageId || (previous?.rendered !== rendered && !await edit(messageId, message))) {
@@ -78,10 +96,10 @@ export function createHandler({ store, send, edit, reviewComments }: HandlerOpti
   }
 
   return async(name, payload) => {
+    const { full_name: repo } = (payload as { repository: Repository }).repository;
     switch (name) {
       case "push": {
         const event = payload as PushEvent;
-        const { full_name: repo } = event.repository;
         const sha = event.after ?? event.commits[event.commits.length - 1].id;
         const key = `push:${repo}@${sha}`;
         return publish({ key, kind: "push", repo, sha, event: pickPush(event) }, store.card(key));
@@ -89,16 +107,16 @@ export function createHandler({ store, send, edit, reviewComments }: HandlerOpti
       case "pull_request":
         return onPullRequest(payload as PullRequestEvent);
       case "workflow_run": {
-        const { repository, workflow_run: run } = payload as WorkflowRunEvent;
-        store.saveWorkflow(repository.full_name, run);
-        for (const card of store.cardsOfCommit(repository.full_name, run.head_sha)) {
+        const { workflow_run: run } = payload as WorkflowRunEvent;
+        store.saveWorkflow(repo, run);
+        for (const card of store.cardsOfCommit(repo, run.head_sha)) {
         // eslint-disable-next-line no-await-in-loop -- one edit at a time
           await publish(card, card);
         }
         return;
       }
       case "release":
-        await send(release(payload as ReleaseEvent));
+        await send(await withLinks(repo, release(payload as ReleaseEvent)));
         return;
       case "star":
         await send(star(payload as StarEvent));
@@ -107,14 +125,14 @@ export function createHandler({ store, send, edit, reviewComments }: HandlerOpti
         await send(fork(payload as ForkEvent));
         return;
       case "issues":
-        await send(issue(payload as IssuesEvent));
+        await send(await withLinks(repo, issue(payload as IssuesEvent)));
         return;
       case "issue_comment":
-        await send(issueComment(payload as IssueCommentEvent));
+        await send(await withLinks(repo, issueComment(payload as IssueCommentEvent)));
         return;
       case "pull_request_review": {
         const event = payload as ReviewEvent;
-        await send(review(event, await reviewComments(event)));
+        await send(await withLinks(repo, review(event, await reviewComments(event))));
         return;
       }
     }

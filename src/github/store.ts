@@ -2,6 +2,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import type { References } from "./references";
 import type { PullRequestEvent, PushEvent, Workflow, WorkflowRunEvent } from "./types";
 
 export type Card = { key: string; repo: string; sha: string; messageId: string; rendered: string }
@@ -10,7 +11,8 @@ export type Card = { key: string; repo: string; sha: string; messageId: string; 
 // The Vite version of vitest 1 does not know this module, so it cannot be imported in tests
 const sqlite = process.getBuiltinModule("node:sqlite");
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 export class Store {
 
@@ -32,6 +34,9 @@ export class Store {
       CREATE TABLE IF NOT EXISTS workflows (
         repo TEXT NOT NULL, sha TEXT NOT NULL, workflow TEXT NOT NULL, run_id INTEGER NOT NULL, attempt INTEGER NOT NULL,
         name TEXT NOT NULL, conclusion TEXT, url TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (repo, sha, workflow)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS refs (
+        repo TEXT NOT NULL, reference TEXT NOT NULL, url TEXT, at INTEGER NOT NULL, PRIMARY KEY (repo, reference)
       ) STRICT;
     `);
   }
@@ -75,6 +80,22 @@ export class Store {
   workflows(repo: string, sha: string): Workflow[] {
     return this.db.prepare("SELECT name, conclusion, url AS html_url FROM workflows WHERE repo = ? AND sha = ? ORDER BY name")
       .all(repo, sha) as unknown as Workflow[];
+  }
+
+  saveReferences(repo: string, references: References): void {
+    // An unknown reference can exist later
+    this.db.prepare("DELETE FROM refs WHERE at < ? OR (url IS NULL AND at < ?)").run(Date.now() - 30 * DAY, Date.now() - HOUR);
+    for (const [reference, url] of references) {
+      this.db.prepare("INSERT OR REPLACE INTO refs VALUES (?, ?, ?, ?)").run(repo, reference, url, Date.now());
+    }
+  }
+
+  references(repo: string, references: string[]): References {
+    const find = this.db.prepare("SELECT url FROM refs WHERE repo = ? AND reference = ? AND (url IS NOT NULL OR at > ?)");
+    return new Map(references.flatMap((reference) => {
+      const row = find.get(repo, reference, Date.now() - HOUR);
+      return row ? [[reference, row.url as string | null]] : [];
+    }));
   }
 
   close(): void {

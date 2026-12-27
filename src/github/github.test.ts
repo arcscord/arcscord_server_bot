@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { shouldHandle } from "./filter";
 import fixtures from "./fixtures.json";
 import { createHandler } from "./handler";
+import { findReferences, linkReferences, parseReferences } from "./references";
 import type { V2Message } from "./render";
 import * as render from "./render";
 import { createHttpServer } from "./server";
@@ -202,9 +203,12 @@ function setup() {
   let id = 0;
   const send = vi.fn<[V2Message], Promise<string>>(() => Promise.resolve(String(++id)));
   const edit = vi.fn<[string, V2Message], Promise<boolean>>(() => Promise.resolve(true));
-  const handle = createHandler({ store, send, edit, reviewComments: () => Promise.resolve([]) });
+  const resolveReferences = vi.fn((_: string, references: string[]) => Promise.resolve(
+    new Map(references.map(reference => [reference, reference === "#21" ? "https://github.com/arcscord/arcscord/pull/21" : null]))
+  ));
+  const handle = createHandler({ store, send, edit, reviewComments: () => Promise.resolve([]), resolveReferences });
   const lastEdit = (): string => JSON.stringify(edit.mock.calls[edit.mock.calls.length - 1]);
-  return { store, send, edit, handle, lastEdit };
+  return { store, send, edit, handle, lastEdit, resolveReferences };
 }
 
 describe("handler", () => {
@@ -250,6 +254,47 @@ describe("handler", () => {
     await handle("workflow_run", runEvent("success", { run_attempt: 2 }));
     expect(lastEdit()).toContain("CI passed");
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("references", () => {
+  const comment = (body: string) => render.issueComment({ ...fixtures.issue_comment, comment: { ...fixtures.issue_comment.comment, body } });
+
+  it("finds references, except in code, links and package names", () => {
+    expect(findReferences(comment("#1, (#2) a/b#3 @user. #1"))).toEqual(["#1", "#2", "a/b#3", "@user"]);
+    const ignored = "`#1` ```\n#2\n``` [#3](https://github.com/x) https://x.test/#4 a@b.c x#5 #6a @arcscord/components @everyone";
+    expect(findReferences(comment(ignored))).toEqual([]);
+    const commit = { ...pushEvent.commits[0], message: "Merge pull request #80 from a/b" };
+    expect(findReferences(render.push({ ...pushEvent, commits: [commit] }))).toEqual(["#80"]);
+  });
+
+  it("only links existing references, to GitHub", () => {
+    const html = [
+      "<p dir=\"auto\"><a class=\"issue-link js-issue-link\" data-url=\"https://github.com/a/b/issues/1\""
+        + " href=\"https://github.com/a/b/pull/1\">#1</a></p>",
+      "<p dir=\"auto\">#2</p>",
+      "<p dir=\"auto\"><a class=\"user-mention\" href=\"https://evil.test\">@user</a></p>",
+    ].join("\n");
+    const references = parseReferences(["#1", "#2", "@user"], html);
+    expect([...references.values()]).toEqual(["https://github.com/a/b/pull/1", null, null]);
+    expect(JSON.stringify(linkReferences(comment("#1 #2 @user"), references))).toContain("[#1](https://github.com/a/b/pull/1) #2 @user");
+    expect(() => parseReferences(["#1"], html)).toThrow();
+  });
+
+  it("never exceeds the text limit", () => {
+    const url = "https://github.com/arcscord/arcscord/pull/1";
+    const message = linkReferences(render.pullRequest(prEvent("opened", { body: "#1 ".repeat(3000) })), new Map([["#1", url]]));
+    expect(measure(message.components as unknown as Node[]).text).toBeLessThanOrEqual(4000);
+    expect(JSON.stringify(message)).toContain(`[#1](${url})`);
+  });
+
+  it("asks GitHub once per reference", async() => {
+    const { send, handle, resolveReferences } = setup();
+    await handle("pull_request", prEvent("opened", { body: "Closes #21, not #99999" }));
+    await handle("workflow_run", runEvent("success"));
+    await handle("workflow_run", runEvent("failure", { run_attempt: 2 }));
+    expect(resolveReferences).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(send.mock.calls)).toContain("[#21](https://github.com/arcscord/arcscord/pull/21), not #99999");
   });
 });
 

@@ -4,6 +4,8 @@ import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from "discord.js";
 import type { MessageCreateOptions, SendableChannels } from "discord.js";
 import { env } from "#/utils/env";
 import { createHandler } from "./handler";
+import type { References } from "./references";
+import { parseReferences } from "./references";
 import type { V2Message } from "./render";
 import { createHttpServer } from "./server";
 import { Store } from "./store";
@@ -11,26 +13,32 @@ import type { ReviewComment, ReviewEvent } from "./types";
 
 type ApiReviewComment = ReviewComment & { original_line: number | null };
 
-/** The review is still worth logging without its comments, so a failure is not an error. */
-async function fetchReviewComments(event: ReviewEvent, onError: (error: unknown) => void): Promise<ReviewComment[]> {
-  const path = `repos/${event.repository.full_name}/pulls/${event.pull_request.number}/reviews/${event.review.id}/comments?per_page=100`;
-  try {
-    const response = await fetch(`https://api.github.com/${path}`, {
-      headers: {
-        "accept": "application/vnd.github+json",
-        "user-agent": "github-logs",
-        ...(env.GITHUB_TOKEN && { authorization: `Bearer ${env.GITHUB_TOKEN}` }),
-      },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) {
-      throw new Error(`GitHub responded with status ${response.status}`);
-    }
-    return (await response.json() as ApiReviewComment[]).map(comment => ({ ...comment, line: comment.line ?? comment.original_line }));
-  } catch (error) {
-    onError(error);
-    return [];
+async function github(path: string, body?: object): Promise<Response> {
+  const response = await fetch(`https://api.github.com/${path}`, {
+    method: body ? "POST" : "GET",
+    body: body && JSON.stringify(body),
+    headers: {
+      "accept": "application/vnd.github+json",
+      "user-agent": "github-logs",
+      ...(env.GITHUB_TOKEN && { authorization: `Bearer ${env.GITHUB_TOKEN}` }),
+    },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error(`GitHub responded with status ${response.status}`);
   }
+  return response;
+}
+
+async function fetchReviewComments(event: ReviewEvent): Promise<ReviewComment[]> {
+  const path = `repos/${event.repository.full_name}/pulls/${event.pull_request.number}/reviews/${event.review.id}/comments?per_page=100`;
+  const comments = await (await github(path)).json() as ApiReviewComment[];
+  return comments.map(comment => ({ ...comment, line: comment.line ?? comment.original_line }));
+}
+
+async function resolveReferences(repo: string, references: string[]): Promise<References> {
+  const response = await github("markdown", { mode: "gfm", context: repo, text: references.join("\n\n") });
+  return parseReferences(references, await response.text());
 }
 
 type MessageOptions = { flags: MessageFlags.IsComponentsV2 } & Pick<MessageCreateOptions, "components" | "allowedMentions">;
@@ -53,10 +61,10 @@ export function startHttpServer(client: ArcClient): void {
     return channel;
   }
 
-  let github: Parameters<typeof createHttpServer>[0]["github"];
+  let options: Parameters<typeof createHttpServer>[0]["github"];
   if (secret && channelId) {
     const store = new Store(env.DATABASE_PATH);
-    github = {
+    options = {
       secret,
       store,
       handle: createHandler({
@@ -73,7 +81,15 @@ export function startHttpServer(client: ArcClient): void {
             throw error;
           }
         },
-        reviewComments: event => fetchReviewComments(event, error => logError("Failed to fetch review comments", error)),
+        // Events are still worth logging without these details
+        reviewComments: event => fetchReviewComments(event).catch((error: unknown) => {
+          logError("Failed to fetch review comments", error);
+          return [];
+        }),
+        resolveReferences: (repo, references) => resolveReferences(repo, references).catch((error: unknown) => {
+          logError("Failed to resolve GitHub references", error);
+          return new Map();
+        }),
       }),
       onError: (error, { id, name }) => logError(`Failed to log GitHub event ${name} (delivery ${id})`, error),
     };
@@ -81,7 +97,7 @@ export function startHttpServer(client: ArcClient): void {
     client.logger.info("GitHub logs are disabled, GITHUB_WEBHOOK_SECRET and GITHUB_LOG_CHANNEL_ID are not set");
   }
 
-  createHttpServer({ isReady: () => client.isReady(), github }).listen(env.PORT, () => {
+  createHttpServer({ isReady: () => client.isReady(), github: options }).listen(env.PORT, () => {
     client.logger.info(`HTTP server listening on port ${env.PORT}`);
   });
 }
