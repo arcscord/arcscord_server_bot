@@ -152,6 +152,30 @@ describe("filter", () => {
   });
 });
 
+describe("stars and forks", () => {
+  const starEvent = { action: "created", repository: { ...repository, stargazers_count: 1 }, sender, starred_at: "2026-12-27T12:00:00Z" };
+  const forkEvent = {
+    repository: { ...repository, forks_count: 2 },
+    sender,
+    forkee: { full_name: "someone/arcscord", html_url: "https://github.com/someone/arcscord", created_at: "2026-12-27T12:00:00Z" },
+  };
+
+  it("logs new ones, not removed stars or private repositories", async() => {
+    expect(shouldHandle("star", starEvent)).toBe(true);
+    expect(shouldHandle("star", { ...starEvent, action: "deleted" })).toBe(false);
+    expect(shouldHandle("fork", forkEvent)).toBe(true);
+    expect(shouldHandle("fork", { ...forkEvent, repository: { ...repository, private: true } })).toBe(false);
+
+    const { send, handle } = setup();
+    await handle("star", starEvent);
+    await handle("fork", forkEvent);
+    const [[star], [fork]] = send.mock.calls;
+    expect(JSON.stringify(star)).toMatch(/starred.*1 star /);
+    expect(JSON.stringify(fork)).toMatch(/someone\/arcscord.*2 forks/);
+    measure([star, fork].flatMap(message => message.components) as unknown as Node[]);
+  });
+});
+
 function setup() {
   const store = new Store(":memory:");
   let id = 0;

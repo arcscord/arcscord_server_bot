@@ -2,14 +2,15 @@
 /* GitHub events to Discord components v2 messages. Pure functions, without runtime dependencies. */
 import type { APIComponentInContainer, APIMessageTopLevelComponent, APITextDisplayComponent } from "discord.js";
 import type {
-  IssueCommentEvent, IssuesEvent, PullRequestEvent, PushEvent, ReleaseEvent, Repository, ReviewComment, ReviewEvent, User, Workflow
+  ForkEvent, IssueCommentEvent, IssuesEvent, PullRequestEvent, PushEvent, ReleaseEvent, Repository, ReviewComment, ReviewEvent,
+  StarEvent, User, Workflow
 } from "./types";
 
 type Item = { label: string; description?: string; expanded?: boolean; text: string };
 export type V2Message = { flags: number; components: APIMessageTopLevelComponent[]; allowed_mentions: { parse: [] } };
 
 export const LIMITS = { text: 4000, components: 40, items: 10, label: 100 };
-const COLORS = { push: 0x5865F2, merged: 0x8957E5, open: 0x3FB950, closed: 0xDA3633, release: 0xD29922, comment: 0x4E5058 };
+const COLORS = { push: 0x5865F2, merged: 0x8957E5, open: 0x3FB950, closed: 0xDA3633, release: 0xD29922, comment: 0x4E5058, star: 0xE3B341 };
 
 export const cut = (value: string, max: number): string => value.length <= max ? value : `${value.slice(0, max - 1).trimEnd()}…`;
 /** Titles are external text: no markdown or mention may go through. */
@@ -272,5 +273,31 @@ export function review(event: ReviewEvent, comments: ReviewComment[] = []): V2Me
     `### ${label}: ${link(`#${pr.number} ${plain(pr.title)}`, data.html_url)}${data.body ? `\n${comment(data.body, 600)}` : ""}`,
     () => [...(lines.length ? [text(lines.join("\n"))] : []), buttons(["View review", data.html_url])],
     `${repoLink(event.repository)} · ${event.sender.login} · ${time(data.submitted_at)}`
+  );
+}
+
+const userLink = (user: User): string => link(plain(user.login), user.html_url);
+
+export function star(event: StarEvent): V2Message {
+  const { repository, sender } = event;
+  const count = repository.stargazers_count;
+  return message(
+    COLORS.star,
+    sender,
+    `### ⭐ New star\n${userLink(sender)} starred ${repoLink(repository)}`,
+    () => [],
+    [...(count ? [plural(count, "star")] : []), ...(event.starred_at ? [time(event.starred_at)] : [])].join(" · ") || repository.name
+  );
+}
+
+export function fork(event: ForkEvent): V2Message {
+  const { repository, sender, forkee } = event;
+  const count = repository.forks_count;
+  return message(
+    COLORS.comment,
+    sender,
+    `### 🍴 New fork\n${userLink(sender)} forked ${repoLink(repository)} to ${link(plain(forkee.full_name), forkee.html_url)}`,
+    () => [],
+    [...(count ? [plural(count, "fork")] : []), time(forkee.created_at)].join(" · ")
   );
 }

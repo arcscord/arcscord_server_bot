@@ -6,6 +6,8 @@ const LOGGED: Record<string, string[] | undefined> = {
   issue_comment: ["created"],
   pull_request_review: ["submitted"],
   release: ["published"],
+  // Not "deleted": a removed star is not worth a message
+  star: ["created"],
   // Never creates a message: only edits the cards of the same commit
   workflow_run: ["requested", "in_progress", "completed"],
 };
@@ -32,6 +34,10 @@ export function shouldHandle(name: string, payload: Payload): boolean {
   }
   if (name === "push") {
     return payload.ref === `refs/heads/${payload.repository.default_branch}` && !payload.deleted && Boolean(payload.commits?.length);
+  }
+  // The only event without an action
+  if (name === "fork") {
+    return true;
   }
   if (!LOGGED[name]?.includes(payload.action ?? "")) {
     return false;

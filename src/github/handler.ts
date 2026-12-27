@@ -1,9 +1,10 @@
 /* eslint-disable camelcase -- GitHub API field names */
 import type { V2Message } from "./render";
-import { issue, issueComment, pullRequest, push, release, review } from "./render";
+import { fork, issue, issueComment, pullRequest, push, release, review, star } from "./render";
 import type { Card, Store } from "./store";
 import type {
-  IssueCommentEvent, IssuesEvent, PullRequestEvent, PushEvent, ReleaseEvent, Repository, ReviewComment, ReviewEvent, User, WorkflowRunEvent
+  ForkEvent, IssueCommentEvent, IssuesEvent, PullRequestEvent, PushEvent, ReleaseEvent, Repository, ReviewComment, ReviewEvent,
+  StarEvent, User, WorkflowRunEvent
 } from "./types";
 
 export type HandlerOptions = {
@@ -98,6 +99,12 @@ export function createHandler({ store, send, edit, reviewComments }: HandlerOpti
       }
       case "release":
         await send(release(payload as ReleaseEvent));
+        return;
+      case "star":
+        await send(star(payload as StarEvent));
+        return;
+      case "fork":
+        await send(fork(payload as ForkEvent));
         return;
       case "issues":
         await send(issue(payload as IssuesEvent));

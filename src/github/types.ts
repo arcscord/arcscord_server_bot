@@ -1,6 +1,9 @@
 /** The parts of GitHub webhook payloads that are used, everything else is dropped before storage. */
 export type User = { login: string; html_url: string; avatar_url: string; type?: string };
-export type Repository = { name: string; full_name: string; html_url: string; private?: boolean; default_branch?: string };
+export type Repository = {
+  name: string; full_name: string; html_url: string; private?: boolean; default_branch?: string;
+  stargazers_count?: number; forks_count?: number;
+};
 type Base = { action?: string; repository: Repository; sender: User };
 
 export type PushEvent = Base & {
@@ -36,6 +39,8 @@ export type ReviewEvent = Base & {
   pull_request: { number: number; title: string; html_url: string };
   review: { id?: number; state: string; body: string | null; html_url: string; submitted_at: string };
 };
+export type StarEvent = Base & { starred_at: string | null };
+export type ForkEvent = Base & { forkee: { full_name: string; html_url: string; created_at: string } };
 export type WorkflowRunEvent = Base & {
   workflow_run: {
     id: number; workflow_id: number; run_attempt: number; name: string; event: string;
