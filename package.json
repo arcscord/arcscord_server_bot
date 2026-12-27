@@ -1,13 +1,15 @@
 {
 	"name": "template",
+	"license": "MIT",
 	"scripts": {
 		"dev": "npx nodemon --exec node -r @swc-node/register -r tsconfig-paths/register ./src/index.ts dev",
 		"start": "node -r @swc-node/register -r tsconfig-paths/register ./src/index.ts"
 	},
 	"dependencies": {
-		"arcscord": "0.2.0",
-		"discord.js": "^14.16.3",
+		"arcscord": "^1.3.0",
+		"discord.js": "^14.29.0",
 		"dotenv": "^16.4.5",
+		"i18next": "^26.3.6",
 		"typescript": "^5.4.5",
 		"zod": "^3.23.8"
 	},
@@ -15,7 +17,7 @@
 		"@arcoz/eslint-config": "^1.1.0",
 		"@swc-node/core": "^1.13.0",
 		"@swc-node/register": "^1.9.0",
-		"@types/node": "^20.12.7",
+		"@types/node": "^24.19.0",
 		"eslint": "^8.56.0",
 		"nodemon": "^3.1.0",
 		"tsconfig-paths": "^4.2.0",
@@ -23,6 +25,6 @@
 		"vitest": "^1.5.2"
 	},
 	"engines": {
-		"node": "22"
+		"node": ">=24.11.0"
 	}
 }

@@ -14,8 +14,15 @@ const client = new ArcClient(env.TOKEN, {
   ],
 });
 
-client.loadEvents([
-  readyEvent,
-]);
+async function main(): Promise<void> {
+  const [err] = await client.loadEvents([
+    readyEvent,
+  ]);
+  if (err !== null) {
+    throw err;
+  }
 
-void client.login();
+  await client.login();
+}
+
+void main();
