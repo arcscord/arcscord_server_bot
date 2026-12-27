@@ -1,0 +1,225 @@
+{
+  "push": {
+    "repository": {
+      "name": "arcscord",
+      "full_name": "arcscord/arcscord",
+      "html_url": "https://github.com/arcscord/arcscord"
+    },
+    "sender": {
+      "login": "Arcoz0308",
+      "html_url": "https://github.com/Arcoz0308",
+      "avatar_url": "https://avatars.githubusercontent.com/u/62679207?v=4"
+    },
+    "ref": "refs/heads/feat/components-new-discord-components",
+    "compare": "https://github.com/arcscord/arcscord/pull/77/commits",
+    "commits": [
+      {
+        "id": "c8b0042e64812ba1ac8a1c5863739dceac19f0a7",
+        "message": "feat(components): add overflow menu, collapsible and thumbnail size\n\n- Add overflowMenu(), menuActionItem() and collapsible() builders with validation\n- Support the size option on thumbnails\n- Re-export the new builders and types from arcscord\n- Keep overflow menu groups when disabling components\n- Require discord.js ^14.29.0 as peer of components and arcscord\n- Cover the new components in the components bot and the guide",
+        "url": "https://github.com/arcscord/arcscord/commit/c8b0042e64812ba1ac8a1c5863739dceac19f0a7",
+        "timestamp": "2026-12-24T12:26:02Z",
+        "author": {
+          "username": "Arcoz0308"
+        }
+      },
+      {
+        "id": "2405ba43a5966067b6432f5b10355e8c59a84439",
+        "message": "fix(components): stop exporting an internal validation helper",
+        "url": "https://github.com/arcscord/arcscord/commit/2405ba43a5966067b6432f5b10355e8c59a84439",
+        "timestamp": "2026-12-27T11:28:57Z",
+        "author": {
+          "username": "Arcoz0308"
+        }
+      },
+      {
+        "id": "4f806671103391ab464799d0f46a7befb14bf606",
+        "message": "chore(examples): update discord.js to 14.29",
+        "url": "https://github.com/arcscord/arcscord/commit/4f806671103391ab464799d0f46a7befb14bf606",
+        "timestamp": "2026-12-27T11:30:31Z",
+        "author": {
+          "username": "Arcoz0308"
+        }
+      },
+      {
+        "id": "4b70a3de93914e140329bc2b4460e27d3e53151a",
+        "message": "feat(components): accept overflow menu groups and collapsible items as arguments\n\n- Support overflowMenu(options?, ...groups) and collapsible(options?, ...items)\n- Keep the single-object form for lists built dynamically\n- Limit groups and items to Discord's maximum at compile time",
+        "url": "https://github.com/arcscord/arcscord/commit/4b70a3de93914e140329bc2b4460e27d3e53151a",
+        "timestamp": "2026-12-27T11:41:34Z",
+        "author": {
+          "username": "Arcoz0308"
+        }
+      }
+    ]
+  },
+  "pull_request": {
+    "repository": {
+      "name": "arcscord",
+      "full_name": "arcscord/arcscord",
+      "html_url": "https://github.com/arcscord/arcscord"
+    },
+    "sender": {
+      "login": "Arcoz0308",
+      "html_url": "https://github.com/Arcoz0308",
+      "avatar_url": "https://avatars.githubusercontent.com/u/62679207?v=4"
+    },
+    "action": "closed",
+    "pull_request": {
+      "additions": 1618,
+      "base": {
+        "ref": "main"
+      },
+      "body": "## Summary\n\n- Add `overflowMenu()`, `menuActionItem()` and `collapsible()` to `@arcscord/components`, plus the `size` option on thumbnails, with validation based on the limits in Discord's docs.\n- Both layout helpers take their children as arguments, like `container()` and `section()`: `overflowMenu(options?, ...groups)` and `collapsible(options?, ...items)`. They also accept a single object with `groups` or `items`.\n- Accept overflow menus in action rows (alongside buttons) and as section accessories, and collapsibles at the top level or in containers.\n- Re-export the new builders and types from `arcscord`.\n- Keep the `groups` of overflow menus when `disableComponent()` rebuilds a message.\n- Adapt `arcscord` to the discord.js 14.29 typings, including number values in modal contexts and the new event entries in the intents map.\n- Update the example bots to discord.js 14.29, which the new peer range requires.\n- Add a `/components menus` scenario to the components bot and update the guide and package docs.\n\n## Compatibility\n\n- The `discord.js` peer dependency of `@arcscord/components` and `arcscord` goes from `^14.26.4` to `^14.29.0`. With 14.28.1, the published types fail to compile unless `skipLibCheck` is on.\n- `discord-api-types` still marks these components `@unstable`. Their types match Discord's published docs, and discordjs/discord-api-types#1969 removes the tags without changing the existing types.\n- pnpm added `discord.js@14.29.0` and `@discordjs/builders@1.16.0` to `minimumReleaseAgeExclude`, because they were less than a day old at install time.\n\n## Not included\n\n- `ColorPicker`: it is only available in modals, and this package builds messages.\n- Routing of menu item clicks through `arcscord` component handlers. The guide mentions this limit.\n\n## Type of Change\n\n- [ ] Bug fix\n- [x] Feature\n- [x] Documentation\n- [ ] Refactor\n- [x] Tests\n- [ ] Build or CI\n\n## Checklist\n\n- [x] I searched existing issues and pull requests.\n- [x] I updated tests or explained why tests are not needed.\n- [x] I updated documentation when public behavior changed.\n- [x] I removed tokens, secrets, and private data from examples, logs, and screenshots.\n\n## Verification\n\n- `pnpm typecheck`, `pnpm test`, `pnpm lint --fix=false`, `pnpm docs:build`, `pnpm pack:local`\n- Node (ESM and CJS) and TypeScript compatibility consumers\n- Components bot scenarios serialized offline; nothing was sent to Discord\n- Knip, and the example bots (typecheck and lint) with both published and locally packed packages\n- Bun compatibility consumer: CI only\n",
+      "changed_files": 52,
+      "commits": 4,
+      "created_at": "2026-12-27T11:26:38Z",
+      "deletions": 231,
+      "head": {
+        "ref": "feat/components-new-discord-components"
+      },
+      "html_url": "https://github.com/arcscord/arcscord/pull/77",
+      "merged": true,
+      "merged_at": "2026-12-27T11:48:05Z",
+      "number": 77,
+      "state": "closed",
+      "title": "feat(components): add overflow menu, collapsible and thumbnail size"
+    }
+  },
+  "release": {
+    "repository": {
+      "name": "arcscord",
+      "full_name": "arcscord/arcscord",
+      "html_url": "https://github.com/arcscord/arcscord"
+    },
+    "sender": {
+      "login": "Arcoz0308",
+      "html_url": "https://github.com/Arcoz0308",
+      "avatar_url": "https://avatars.githubusercontent.com/u/62679207?v=4"
+    },
+    "action": "published",
+    "release": {
+      "body": "# `arcscord` v1.3.0\r\n\r\nThis release adds provider-independent localization, typed manager diagnostics, structured logging, and more expressive component and interaction helpers. Handler bootstrap is now atomic, allowing failed local registrations to roll back the changes made by the current load.\r\n\r\n## Highlights\r\n\r\n- Configure localization through an adapter, with locale detection, Discord command metadata localization, language mapping, and adapter readiness handling.\r\n- Subscribe to typed diagnostics covering command, component, and event manager operations.\r\n- Send sanitized structured log records directly to an application logging backend.\r\n- Build and match component routes independently from handlers.\r\n- Load commands, components, and events as one validated and locally atomic batch.\r\n\r\n## Added\r\n\r\n### Provider-independent localization\r\n\r\nArcscord now exposes a provider-neutral localization contract through:\r\n\r\n- `createLocalizationAdapter()`\r\n- `createLocalizationDefinition()`\r\n- `LocalizationService`\r\n- `ArcClientOptions.localization`\r\n- configurable locale detection and language mapping\r\n- configurable adapter readiness timeouts\r\n\r\nOfficial adapters are available for i18next and Paraglide JS.\r\n\r\nCommand names, descriptions, options, choices, subcommands, and groups can use lazy localization definitions resolved after the configured adapter is ready.\r\n\r\n### Manager diagnostics\r\n\r\nAdded stable, typed `node:diagnostics_channel` channels for command, component, and event manager operations.\r\n\r\nThe exported `managerDiagnosticChannels` object provides lifecycle messages for loading, registration, resolution, dispatch, execution, autocomplete, unload operations, and Gateway intent checks.\r\n\r\nMessages include correlated operation identifiers, phases, timing information, outcomes, and errors where applicable.\r\n\r\n### Structured logging\r\n\r\nAdded `LoggerOptions.sink`, `LogSink`, and `StructuredLogRecord`.\r\n\r\nA sink receives sanitized records containing the timestamp, level, scope, message, metadata, and optional error report without reparsing formatted console output.\r\n\r\nWhen configured without `loggerFunc`, the sink replaces the default console output. Configure both to retain formatted output alongside structured records.\r\n\r\n### Component and interaction helpers\r\n\r\n- Added `createComponentRoute()` to build and match component custom IDs with the same validation and encoding rules used by handlers.\r\n- Added `getParam()` and `hasParam()` to component contexts.\r\n- Added `ModalContext.message`, `isFromMessage()`, and `updateSourceMessage()` for modals opened from message components.\r\n- Added `followUp()` to shared repliable interaction contexts.\r\n- Added `MessageModalContext` and typed component-route utilities.\r\n\r\n### Handler readiness\r\n\r\nAdded `ArcClient.handlersState` and `ArcClient.isOperational()` to distinguish Discord readiness from successful handler bootstrap.\r\n\r\n## Changed\r\n\r\n- `ArcClient.loadHandlers()` now validates the complete batch before applying local registrations.\r\n- Failed local registration rolls back commands, components, and events added by the current call while preserving handlers loaded previously.\r\n- Command publication occurs before local command resolution.\r\n- Command factory helpers preserve more precise inferred types.\r\n- Component route parsing safely handles special object-property names and empty-string values.\r\n- `i18next` is now declared as a peer dependency using the existing `^26.3.6` compatibility range.\r\n\r\n## Deprecated\r\n\r\nThe v1 i18next-specific APIs remain operational but are deprecated:\r\n\r\n- `managers.locale`\r\n- `client.localeManager`\r\n- `LocaleManager`\r\n- `LocaleCallback`\r\n- `ctx.t`\r\n\r\nThey are scheduled for removal in Arcscord v2. New applications should configure `client.localization` with an adapter.\r\n\r\n## Migration guide\r\n\r\nNo migration is required for commands, components, events, or existing Gateway handlers.\r\n\r\nApplications using the legacy localization manager should ensure that `i18next` is installed directly:\r\n\r\n```sh\r\npnpm add i18next@^26.3.6\r\n```\r\n\r\nTo adopt the new adapter API, configure an official adapter through `localization.adapter` and bind translations to the current context:\r\n\r\n```ts\r\nconst t = localization.getFixed(ctx);\r\nreturn ctx.reply(t($ => $.commands.ping.reply));\r\n```\r\n\r\nDo not configure `localization` and `managers.locale` together.\r\n\r\n## Coordinated releases\r\n\r\n- `@arcscord/adapter-i18next@1.0.0` requires `arcscord@^1.3.0`.\r\n- `@arcscord/adapter-paraglide@1.0.0` requires `arcscord@^1.3.0`.\r\n\r\n",
+      "html_url": "https://github.com/arcscord/arcscord/releases/tag/v1.3.0",
+      "name": "V1.3.0",
+      "prerelease": false,
+      "published_at": "2026-09-30T09:05:51Z",
+      "tag_name": "v1.3.0"
+    }
+  },
+  "issues": {
+    "repository": {
+      "name": "arcscord",
+      "full_name": "arcscord/arcscord",
+      "html_url": "https://github.com/arcscord/arcscord"
+    },
+    "sender": {
+      "login": "Arcoz0308",
+      "html_url": "https://github.com/Arcoz0308",
+      "avatar_url": "https://avatars.githubusercontent.com/u/62679207?v=4"
+    },
+    "action": "opened",
+    "issue": {
+      "body": "### Package\n\narcscord\n\n### Problem\n\ncurrently arcscord don't have integreated solution for shards\n\n### Proposed solution\n\nmake a typed shard solution\n\n### Alternatives considered\n\n_No response_\n\n### Example usage\n\n```ts\n\n```\n\n### Checks\n\n- [x] I searched existing issues and pull requests.\n- [x] This is not a support question.",
+      "created_at": "2026-07-16T20:58:37Z",
+      "html_url": "https://github.com/arcscord/arcscord/issues/49",
+      "labels": [
+        {
+          "name": "feature"
+        },
+        {
+          "name": "packages/core"
+        }
+      ],
+      "number": 49,
+      "title": "feat: shards support"
+    }
+  },
+  "issue_comment": {
+    "action": "created",
+    "repository": {
+      "name": "discord-ui",
+      "full_name": "arcscord/discord-ui",
+      "html_url": "https://github.com/arcscord/discord-ui"
+    },
+    "sender": {
+      "login": "Arcoz0308",
+      "html_url": "https://github.com/Arcoz0308",
+      "avatar_url": "https://avatars.githubusercontent.com/u/62679207?v=4",
+      "type": "User"
+    },
+    "issue": {
+      "html_url": "https://github.com/arcscord/discord-ui/pull/20",
+      "number": 20,
+      "pull_request": {
+        "html_url": "https://github.com/arcscord/discord-ui/pull/20"
+      },
+      "title": "feat: add overflow menus, collapsibles and modals"
+    },
+    "comment": {
+      "body": "i had already made it, but not pr before #21 \r\n\r\nYou can add modal yes, but fix CI first and remove Overflow components and collapsible items, then I will review the PR",
+      "created_at": "2026-12-27T09:33:00Z",
+      "html_url": "https://github.com/arcscord/discord-ui/pull/20#issuecomment-8117022536",
+      "user": {
+        "login": "Arcoz0308",
+        "type": "User"
+      }
+    }
+  },
+  "codex_comment": {
+    "action": "created",
+    "repository": {
+      "name": "discord-ui",
+      "full_name": "arcscord/discord-ui",
+      "html_url": "https://github.com/arcscord/discord-ui"
+    },
+    "sender": {
+      "login": "chatgpt-codex-connector[bot]",
+      "type": "Bot"
+    },
+    "comment": {
+      "body": "<!-- codex-pull-request-review-summary -->\n<!-- codex-review-state:v1 {\"code_review\":{\"commit_sha\":\"c07bac9385aba631d8d9e5f983735e867478a48f\",\"has_any_findings\":false,\"has_unresolved_findings\":false,\"status\":\"completed\"},\"security_review\":{\"commit_sha\":null,\"has_any_findings\":null,\"has_unresolved_findings\":null,\"status\":null}} -->\n\n<details>\n<summary><strong>Codex Review Summary</strong>: ✅ Completed</summary>\n\nThis comment shows the latest Codex review activity on this pull request.\n\n| Review | Status | Commit | Review trigger |\n| --- | --- | --- | --- |\n| 📝 **Code Review** | ✅ **Completed** <relative-time datetime=\"2026-12-27T09:39:22.050263Z\">2026-12-27T09:39:22.050263Z</relative-time> | `c07bac9` | PR opened |\n\n\n\n<details> <summary>ℹ️ About Codex in GitHub</summary>\n<br/>\n\n[Your team has set up Codex to review pull requests in this repo](https://chatgpt.com/codex/cloud/settings/general). Reviews are triggered when you\n- Open a pull request for review\n- Mark a draft as ready\n- Comment \"@codex review\" or \"@codex security review\".\n\nCodex reacts with 👀 while any review is running, comments if it has suggestions, and reacts with 👍 once all reviews finish with no findings.\n\n</details>\n\n</details>",
+      "created_at": "2026-12-27T09:38:42Z",
+      "html_url": "https://github.com/arcscord/discord-ui/pull/22#issuecomment-8117126296",
+      "user": {
+        "login": "chatgpt-codex-connector[bot]",
+        "type": "Bot"
+      }
+    }
+  },
+  "pull_request_review": {
+    "action": "submitted",
+    "repository": {
+      "name": "discord-ui",
+      "full_name": "arcscord/discord-ui",
+      "html_url": "https://github.com/arcscord/discord-ui"
+    },
+    "sender": {
+      "login": "Arcoz0308",
+      "html_url": "https://github.com/Arcoz0308",
+      "avatar_url": "https://avatars.githubusercontent.com/u/62679207?v=4",
+      "type": "User"
+    },
+    "pull_request": {
+      "html_url": "https://github.com/arcscord/discord-ui/pull/5",
+      "number": 5,
+      "title": "feat(svelte): add native Discord UI adapter"
+    },
+    "review": {
+      "body": "",
+      "html_url": "https://github.com/arcscord/discord-ui/pull/5#pullrequestreview-5944854882",
+      "state": "COMMENTED",
+      "submitted_at": "2026-11-17T19:20:40Z",
+      "user": {
+        "login": "Arcoz0308",
+        "type": "User"
+      }
+    },
+    "comments": [
+      {
+        "body": "remove allowremotemedia, allow It by default for example that cannot edited",
+        "html_url": "https://github.com/arcscord/discord-ui/pull/5#discussion_r4604426460",
+        "line": 8,
+        "path": "apps/website/src/examples/svelte/themes-and-media.svelte"
+      }
+    ]
+  }
+}
