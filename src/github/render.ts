@@ -13,9 +13,13 @@ export const LIMITS = { text: 4000, components: 40, items: 10, label: 100 };
 const COLORS = { push: 0x5865F2, merged: 0x8957E5, open: 0x3FB950, closed: 0xDA3633, release: 0xD29922, comment: 0x4E5058, star: 0xE3B341 };
 
 export const cut = (value: string, max: number): string => value.length <= max ? value : `${value.slice(0, max - 1).trimEnd()}…`;
+/** Invisible, stops Discord from recognizing some syntax. */
+const ZWSP = "\u200b";
 /** Titles are external text: no markdown or mention may go through. */
-const plain = (value: string): string => value.replace(/[\\*_~`|<>[\]()#@]/g, "\\$&");
-const link = (label: string, url: string): string => `[${label}](${url})`;
+const plain = (value: string): string => value.replace(/\s+/g, " ").replace(/[\\*_~`|<>[\]()#@]/g, "\\$&").replace(/:\/\//g, `:${ZWSP}//`);
+/** Branches and files can have a backtick in their name. */
+const code = (value: string): string => `\`${value.replace(/`/g, "'").replace(/\s+/g, " ")}\``;
+const link = (label: string, url: string): string => `[${label}](${url.replace(/[()\s]/g, char => `%${char.charCodeAt(0).toString(16)}`)})`;
 const time = (iso: string, style = "R"): string => `<t:${Math.floor(Date.parse(iso) / 1000)}:${style}>`;
 const text = (content: string): APITextDisplayComponent => ({ type: 10, content });
 const buttons = (...list: [label: string, url: string][]): APIComponentInContainer => ({
@@ -38,17 +42,30 @@ const TAGS = "details|summary|br|p|img|a|sub|sup|h[1-6]|ul|ol|li|code|pre|kbd|bl
   + "|table|thead|tbody|tr|td|th|hr|relative-time";
 const HTML_TAGS = new RegExp(`</?(?:${TAGS})(?:\\s[^>]*)?/?>`, "gi");
 
+/** Long enough to fill a message, short enough to keep the regular expressions fast. */
+const MAX_SOURCE = 20_000;
+const TRUSTED_URL = /^https:\/\/(?:[\w-]+\.)*github\.com(?:[/?#]|$)/;
+
+/** Anyone can write on a public repository: no hidden link destination, mention, emoji, command or timestamp. */
+function sanitize(value: string): string {
+  return value
+    .replace(/\]\(\s*<?([^\s)>]*)/g, (match, url: string) => TRUSTED_URL.test(url) ? match : `] ${match.slice(1)}`)
+    .replace(/<(?=[@#:/]|a:|t:|id:)/g, `<${ZWSP}`)
+    .replace(/@(?=everyone|here)/g, `@${ZWSP}`);
+}
+
 /** Adapts GitHub markdown to what Discord can display. */
 export function githubMarkdown(value: string): string {
-  return value
+  return sanitize(value
+    .slice(0, MAX_SOURCE)
     .replace(/\r/g, "")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(HTML_TAGS, "")
-    .replace(/^(\s*)- \[ \] /gm, "$1- ☐ ")
-    .replace(/^(\s*)- \[x\] /gim, "$1- ☑ ")
+    .replace(/^([ \t]*)- \[ \] /gm, "$1- ☐ ")
+    .replace(/^([ \t]*)- \[x\] /gim, "$1- ☑ ")
     .replace(/^#{4,6} /gm, "### ")
     .replace(/\n{3,}/g, "\n\n")
-    .trim();
+    .trim());
 }
 
 /** Splits a document into its `##` sections, one per collapsible item. */
@@ -150,7 +167,7 @@ export function push(event: PushEvent, ci: Workflow[] = []): V2Message {
   return message(
     COLORS.push,
     event.sender,
-    `### ${link(plural(event.commits.length, "new commit"), event.compare)}\n\`${branch}\``,
+    `### ${link(plural(event.commits.length, "new commit"), event.compare)}\n${code(branch)}`,
     (budget) => {
       const lines = list.join("\n");
       const items = [
@@ -191,7 +208,7 @@ export function pullRequest(event: PullRequestEvent, ci: Workflow[] = []): V2Mes
   return message(
     pr.merged ? COLORS.merged : pr.state === "closed" ? COLORS.closed : pr.draft ? COLORS.comment : COLORS.open,
     author,
-    `### ${link(`#${pr.number} ${plain(pr.title)}`, pr.html_url)}\n\`${pr.head.ref}\` → \`${pr.base.ref}\``,
+    `### ${link(`#${pr.number} ${plain(pr.title)}`, pr.html_url)}\n${code(pr.head.ref)} → ${code(pr.base.ref)}`,
     budget => [
       text(status),
       ...(items.length ? [collapsible(items, budget - status.length)] : []),
@@ -227,7 +244,7 @@ export function issue(event: IssuesEvent): V2Message {
   const body = !parts.length && !/^#{2,3} /m.test(data.body ?? "")
     ? githubMarkdown(data.body ?? "")
     : parts.map(part => `**${plain(part.title)}**\n${part.body}`).join("\n");
-  const labels = data.labels.map(label => `\`${label.name}\``).join(" ");
+  const labels = data.labels.map(label => code(label.name)).join(" ");
   return message(
     event.action === "closed" ? COLORS.closed : COLORS.open,
     event.sender,
@@ -262,7 +279,7 @@ export function review(event: ReviewEvent, comments: ReviewComment[] = []): V2Me
   const shown = comments.slice(0, 5);
   const lines = shown.map((item) => {
     const location = `${item.path.split("/").pop()}${item.line ? `:${item.line}` : ""}`;
-    return `${link(`\`${location}\``, item.html_url)}\n${comment(item.body, 300)}`;
+    return `${link(code(location), item.html_url)}\n${comment(item.body, 300)}`;
   });
   if (comments.length > shown.length) {
     lines.push(`-# ${plural(comments.length - shown.length, "more comment")}`);

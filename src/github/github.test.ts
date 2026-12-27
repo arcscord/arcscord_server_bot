@@ -121,6 +121,27 @@ describe("render", () => {
     expect(JSON.stringify(render.push({ ...pushEvent, commits: [commit] }))).not.toContain("someone@example.com");
   });
 
+  it("neutralizes hostile content", () => {
+    const comment = (body: string): string => JSON.stringify(render.issueComment({
+      ...fixtures.issue_comment, comment: { ...fixtures.issue_comment.comment, body },
+    }));
+    for (const url of ["https://evil.test", "https://github.com@evil.test", "https://github.com.evil.test", "https://evilgithub.com"]) {
+      expect(comment(`[a [https://github.com]](${url})`)).not.toContain(`](${url}`);
+    }
+    expect(comment("[docs](https://docs.github.com/en)")).toContain("[docs](https://docs.github.com/en)");
+    expect(comment("@everyone @here <@123> <<b>@&456> </ban:789> <t:0:R> <a:x:1>")).not.toMatch(/@everyone|@here|<@|<\/ban|<t:0|<a:x/);
+    expect(JSON.stringify(render.pullRequest(prEvent("opened", { title: "https://evil.test", head: { ref: "a`<@123>`b" } }))))
+      .toContain("`a'<@123>'b`");
+    const file = { path: "a`](https://evil.test) [`b", line: 1, body: "hi", html_url: "https://github.com/x" };
+    expect(JSON.stringify(render.review(fixtures.pull_request_review, [file]))).not.toContain("`](https://evil");
+  });
+
+  it.each(["\n", "\n   ", "<a ", "<!--", "](", "[", "\n>", "\n```"])("stays fast with a body full of %j", (part) => {
+    const start = performance.now();
+    render.pullRequest(prEvent("opened", { body: part.repeat(125_000 / part.length) }));
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it("keeps generics but removes HTML", () => {
     expect(render.githubMarkdown("<details><summary>A</summary>Array<string></details>")).toBe("AArray<string>");
   });
@@ -261,6 +282,8 @@ describe("server", () => {
     expect(handle).not.toHaveBeenCalled();
     expect(await post("1")).toBe(202);
     expect(await post("1")).toBe(200);
+    // Same signed body under another delivery id
+    expect(await post("3")).toBe(200);
     expect(await post("2", { ...pushEvent, deleted: true })).toBe(200);
     expect(handle).toHaveBeenCalledTimes(1);
   });
