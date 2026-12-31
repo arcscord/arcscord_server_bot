@@ -101,7 +101,8 @@ export function createHandler(
       case "push": {
         const event = payload as PushEvent;
         const sha = event.after ?? event.commits[event.commits.length - 1].id;
-        const key = `push:${repo}@${sha}`;
+        // The same commit can be pushed to several branches
+        const key = `push:${repo}@${sha}:${event.ref}`;
         return publish({ key, kind: "push", repo, sha, event: pickPush(event) }, store.card(key));
       }
       case "pull_request":

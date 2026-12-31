@@ -20,7 +20,7 @@ type Payload = {
   ref?: string;
   deleted?: boolean;
   commits?: unknown[];
-  repository?: { private?: boolean; default_branch?: string };
+  repository?: { private?: boolean };
   sender?: { type?: string };
   comment?: { body?: string | null };
   review?: { body?: string | null };
@@ -33,7 +33,8 @@ export function shouldHandle(name: string, payload: Payload): boolean {
     return false;
   }
   if (name === "push") {
-    return payload.ref === `refs/heads/${payload.repository.default_branch}` && !payload.deleted && Boolean(payload.commits?.length);
+    // Every branch, but not tags: releases already have their own message
+    return Boolean(payload.ref?.startsWith("refs/heads/") && !payload.deleted && payload.commits?.length);
   }
   // The only event without an action
   if (name === "fork") {

@@ -151,7 +151,9 @@ describe("render", () => {
 describe("filter", () => {
   it("only accepts pushes on the default branch", () => {
     expect(shouldHandle("push", pushEvent)).toBe(true);
-    expect(shouldHandle("push", { ...pushEvent, ref: "refs/heads/feat/x" })).toBe(false);
+    expect(shouldHandle("push", { ...pushEvent, ref: "refs/heads/feat/x" })).toBe(true);
+    expect(shouldHandle("push", { ...pushEvent, ref: "refs/tags/v1.0.0" })).toBe(false);
+    expect(shouldHandle("push", { ...pushEvent, ref: "refs/heads/feat/x", commits: [] })).toBe(false);
     expect(shouldHandle("push", { ...pushEvent, deleted: true })).toBe(false);
   });
 
@@ -229,6 +231,18 @@ describe("handler", () => {
     await handle("pull_request", prEvent("opened", { updated_at: "2026-12-27T12:00:00Z" }));
     await handle("pull_request", prEvent("edited", { title: "old", updated_at: "2026-12-27T11:00:00Z" }));
     expect(edit).not.toHaveBeenCalled();
+  });
+
+  it("keeps one card per branch when a commit is pushed to several", async() => {
+    const { send, edit, handle } = setup();
+    await handle("push", pushEvent);
+    await handle("push", { ...pushEvent, ref: "refs/heads/env/prod" });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(edit).not.toHaveBeenCalled();
+    expect(JSON.stringify(send.mock.calls[1])).toContain("`env/prod`");
+    await handle("workflow_run", runEvent("success"));
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(edit).toHaveBeenCalledTimes(2);
   });
 
   it("sends the card again when its message was deleted", async() => {
